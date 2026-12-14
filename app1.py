@@ -56,7 +56,6 @@ if numeric_cols:
     }
 
     def short_number(value):
-        # Shorten big numbers: 878636 -> 879K, 1480000 -> 1.48M, 34.64 -> 34.6
         if pd.isna(value):
             return "-"
         for limit, letter in ((1e9, "B"), (1e6, "M"), (1e3, "K")):
@@ -73,7 +72,6 @@ if numeric_cols:
         fig = px.bar(counts, x=col, y="count", template="plotly_white")
         fig.update_xaxes(type="category")
     else:
-      
         fig = px.histogram(df, x=col, nbins=30, template="plotly_white")
     fig.update_layout(bargap=0.1)
     st.plotly_chart(fig)
@@ -90,7 +88,13 @@ if numeric_cols and categorical_cols:
     left, right = st.columns(2)
     num = left.selectbox("Number", numeric_cols, key="cmp_num")
     group = right.selectbox("Group by", categorical_cols, key="cmp_group")
-    st.plotly_chart(px.box(df, x=group, y=num, color=group, template="plotly_white"))
+    fig = px.box(df, x=group, y=num, color=group, template="plotly_white")
+    fig.update_traces(boxmean=True)
+    fig.update_layout(showlegend=False, hovermode=False)
+    for name, mean in df.groupby(group)[num].mean().items():
+        fig.add_annotation(x=name, y=mean, text=f"Mean: {short_number(mean)}",
+                           showarrow=False, yshift=12)
+    st.plotly_chart(fig)
 
 if text_cols:
     st.header("Text columns")
